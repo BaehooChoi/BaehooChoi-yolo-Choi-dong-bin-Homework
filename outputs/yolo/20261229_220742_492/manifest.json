@@ -1,0 +1,98 @@
+{
+  "run_id": "20261229_220742_492",
+  "created_at": "2026-12-29T22:07:42+09:00",
+  "run_dir": "outputs/yolo/20261229_220742_492",
+  "input": {
+    "original_name": "260673496_5258959900800161_4612335189276368330_n.jpg",
+    "saved_as": "input.jpeg",
+    "format": "JPEG",
+    "bytes": 42869,
+    "sha256": "cd3cd972a2ec72d061be811bb57cb9d07b2a5e58d8195b5f9f235486577a620a",
+    "width": 641,
+    "height": 640
+  },
+  "models": {
+    "detect": {
+      "file": "models/yolo26n.pt",
+      "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+    },
+    "segment": {
+      "file": "models/yolo26n-seg.pt",
+      "sha256": "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f"
+    }
+  },
+  "packages": {
+    "python": "3.13.7",
+    "ultralytics": "8.4.265",
+    "torch": "2.16.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "opencv-python": "5.1.0.95",
+    "numpy": "2.5.5",
+    "pillow": "13.0.0",
+    "flask": "3.1.3"
+  },
+  "execution": {
+    "location": "local",
+    "url": "http://127.0.0.1:8000",
+    "host": "DESKTOP-UU8N5VP",
+    "os": "Windows-10-10.0.19045-SP0",
+    "project_dir": "I:\\AI 에이전트 4기 강의 내용 실습\\0. 강의\\261228",
+    "python": "I:\\AI 에이전트 4기 강의 내용 실습\\0. 강의\\261228\\.venv\\Scripts\\python.exe"
+  },
+  "settings": {
+    "imgsz": 640,
+    "device": "cpu",
+    "retina_masks": true,
+    "conf": [
+      0.25,
+      0.5
+    ]
+  },
+  "outputs": [
+    {
+      "model": "yolo26n.pt",
+      "conf": 0.25,
+      "count": 1,
+      "seconds": 0.241,
+      "image": "detect_conf0.25.jpg",
+      "boxes": "detect_conf0.25.json",
+      "masks": []
+    },
+    {
+      "model": "yolo26n.pt",
+      "conf": 0.5,
+      "count": 1,
+      "seconds": 0.059,
+      "image": "detect_conf0.50.jpg",
+      "boxes": "detect_conf0.50.json",
+      "masks": []
+    },
+    {
+      "model": "yolo26n-seg.pt",
+      "conf": 0.25,
+      "count": 1,
+      "seconds": 0.123,
+      "image": "segment_conf0.25.jpg",
+      "boxes": "segment_conf0.25.json",
+      "masks": [
+        "masks/segment_conf0.25/000_person.png"
+      ]
+    },
+    {
+      "model": "yolo26n-seg.pt",
+      "conf": 0.5,
+      "count": 1,
+      "seconds": 0.078,
+      "image": "segment_conf0.50.jpg",
+      "boxes": "segment_conf0.50.json",
+      "masks": [
+        "masks/segment_conf0.50/000_person.png"
+      ]
+    }
+  ],
+  "code": [
+    "code/app.py",
+    "code/templates/index.html",
+    "code/requirements.txt"
+  ]
+}

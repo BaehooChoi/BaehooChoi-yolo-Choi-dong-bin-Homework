@@ -1,0 +1,26 @@
+{
+  "model": "yolo26n.pt",
+  "task": "detect",
+  "conf": 0.25,
+  "imgsz": 640,
+  "device": "cpu",
+  "image_width": 641,
+  "image_height": 640,
+  "box_format": "xyxy, 회전 보정된 사진의 픽셀 좌표",
+  "seconds": 0.241,
+  "count": 1,
+  "detections": [
+    {
+      "id": 0,
+      "class_id": 0,
+      "class_name": "person",
+      "score": 0.8573,
+      "box_xyxy": [
+        0.0,
+        38.68,
+        638.29,
+        555.26
+      ]
+    }
+  ]
+}

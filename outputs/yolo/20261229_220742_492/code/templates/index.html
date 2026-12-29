@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로컬 YOLO 비교</title>
+<style>
+:root{--ink:#1c2430;--sub:#5b6675;--line:#d9dee5;--bg:#f5f6f8;--accent:#0b63ce;--low:#9a4a00;--lowbg:#fff3e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Malgun Gothic",system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px}h3{font-size:16px;margin:0}
+p{margin:0}.sub{color:var(--sub)}
+#drop{display:block;margin-top:18px;padding:26px;border:2px dashed #aab4c0;border-radius:10px;background:#fff;text-align:center;cursor:pointer}
+#drop.over,#drop:focus-within{border-color:var(--accent);background:#eef5ff}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#status{margin-top:12px;min-height:24px}#status.error{color:#b3261e;font-weight:700}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.card>a img{display:block;width:100%;max-height:560px;object-fit:contain;background:#e9ecf0;border-radius:6px}
+.scroll{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--sub);font-weight:600}td.n{font-variant-numeric:tabular-nums}
+tr.low{background:var(--lowbg)}tr.low td.n.score{color:var(--low);font-weight:700}
+td img{display:block;height:44px;max-width:70px;object-fit:contain;background:#000}
+.files{margin-top:10px;font-size:14px}a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>로컬 YOLO 비교</h1>
+  <p class="sub">사진 한 장을 yolo26n과 yolo26n-seg로 분석해 conf 0.25와 0.50의 결과를 나란히 보여 줍니다. imgsz 640, CPU. 사진은 이 컴퓨터 밖으로 나가지 않습니다.</p>
+  <label id="drop"><input id="file" type="file" accept="image/*"><strong>사진 선택</strong> 또는 여기로 끌어다 놓기<br><span class="sub">JPG, PNG, WEBP · 최대 30MB</span></label>
+  <p id="status" role="status"></p>
+  <div id="results"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let busy = false;
+
+function card(r, base) {
+  const seg = r.task === 'segment';
+  const c = el('section', {className: 'card'},
+    el('div', {className: 'head'}, el('h3', {textContent: `conf ${r.conf.toFixed(2)}`}),
+      el('span', {className: 'sub', textContent: `${r.count}개 · ${r.seconds.toFixed(2)}초`})),
+    el('a', {href: base + r.image_file, target: '_blank'},
+      el('img', {src: base + r.image_file, alt: `${r.model} conf ${r.conf} 결과`})));
+  if (r.count) {
+    const row = d => {
+      const tr = el('tr', {className: d.score < 0.5 ? 'low' : ''},
+        el('td', {textContent: d.class_name}),
+        el('td', {className: 'n score', textContent: d.score.toFixed(3)}),
+        el('td', {className: 'n', textContent: d.box_xyxy.map(v => Math.round(v)).join(', ')}));
+      if (seg) tr.append(el('td', {}, el('a', {href: base + d.mask_file, target: '_blank'},
+        el('img', {src: base + d.mask_file, alt: `${d.class_name} 마스크`}))));
+      return tr;
+    };
+    const cols = ['클래스', '점수', '박스 (x1, y1, x2, y2)', ...(seg ? ['마스크'] : [])];
+    c.append(el('div', {className: 'scroll'}, el('table', {},
+      el('thead', {}, el('tr', {}, ...cols.map(t => el('th', {textContent: t})))),
+      el('tbody', {}, ...r.detections.map(row)))));
+  } else c.append(el('p', {className: 'files sub', textContent: '이 기준을 넘는 물체가 없습니다.'}));
+  c.append(el('p', {className: 'files'}, el('a', {href: base + r.json_file, target: '_blank', textContent: '박스 좌표 JSON'})));
+  return c;
+}
+
+function render({manifest: m, results}) {
+  const base = `/outputs/${m.run_id}/`, box = $('results');
+  box.replaceChildren();
+  for (const [task, title] of [['detect', 'yolo26n · 박스'], ['segment', 'yolo26n-seg · 박스와 마스크']]) {
+    const [lo, hi] = results.filter(r => r.task === task);
+    box.append(el('h2', {textContent: title}),
+      el('p', {className: 'sub', style: 'margin-bottom:10px', textContent:
+        (lo.count === hi.count ? `두 기준 모두 ${lo.count}개로 같습니다.` : `conf 0.25에서는 ${lo.count}개, 0.50에서는 ${hi.count}개입니다. 색칠된 줄은 점수가 0.50 미만인 물체입니다.`)}),
+      el('div', {className: 'pair'}, card(lo, base), card(hi, base)));
+  }
+  $('status').replaceChildren(`${m.input.original_name} 분석 완료. 저장 위치: ${m.run_dir}/ · `,
+    el('a', {href: base + 'manifest.json', target: '_blank', textContent: 'manifest.json'}));
+}
+
+async function send(file) {
+  if (!file || busy) return;
+  busy = true;
+  $('results').replaceChildren();
+  $('status').className = ''; $('status').textContent = `${file.name} 분석 중…`;
+  try {
+    const form = new FormData(); form.append('image', file);
+    const res = await fetch('/api/predict', {method: 'POST', body: form});
+    const data = await res.json().catch(() => ({error: '서버에서 오류가 났습니다. 서버 로그를 확인해 주세요.'}));
+    if (!res.ok) throw new Error(data.error);
+    render(data);
+  } catch (e) {
+    $('status').className = 'error';
+    $('status').textContent = e instanceof TypeError ? '서버에 연결할 수 없습니다. app.py가 실행 중인지 확인해 주세요.' : e.message;
+  } finally { busy = false; $('file').value = ''; }
+}
+$('file').onchange = e => send(e.target.files[0]);
+for (const t of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(t, e => {
+  e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover');
+  if (t === 'drop') send(e.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>
